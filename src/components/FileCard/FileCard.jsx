@@ -51,14 +51,22 @@ const getFileIcon = (fileName) => {
   return icons[extension] || fileIcon;
 };
 
-const FileCard = ({ id, fileName, baseUrl, onRename, onDelete }) => {
+const FileCard = ({
+  id,
+  fileName,
+  fileSize,
+  fileExtension,
+  baseUrl,
+  onRename,
+  onDelete,
+  onDetails,
+}) => {
   const iconSrc = getFileIcon(fileName);
 
   return (
     <div className="file-card">
       <div className="file-card__header">
         <div className="file-card__icon">
-          {/* Render imported PNG using <img> */}
           <img src={iconSrc} alt={`${fileName} icon`} width={40} height={40} />
         </div>
 
@@ -97,6 +105,20 @@ const FileCard = ({ id, fileName, baseUrl, onRename, onDelete }) => {
         </a>
 
         <a href={`${baseUrl}/files/${id}?action=download`}>Download</a>
+
+        <button
+          type="button"
+          onClick={() =>
+            onDetails({
+              id,
+              name: fileName,
+              fileSize,
+              fileExtension,
+            })
+          }
+        >
+          Details
+        </button>
       </div>
     </div>
   );

@@ -26,6 +26,8 @@ const Dashboard = () => {
   const [renameTarget, setRenameTarget] = useState(null);
   const [showCreateFolder, setShowCreateFolder] = useState(false);
 
+  const [selectedFile, setSelectedFile] = useState(null);
+
   const fileInputRef = useRef(null);
 
   const location = useLocation();
@@ -35,6 +37,10 @@ const Dashboard = () => {
   useEffect(() => {
     fetchData();
   }, [folderId]);
+
+  function formatFileSize(bytes) {
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  }
 
   async function fetchData() {
     try {
@@ -79,6 +85,7 @@ const Dashboard = () => {
     xhr.withCredentials = true;
 
     xhr.setRequestHeader("filename", file.name);
+    xhr.setRequestHeader("filesize", file.size);
 
     xhr.addEventListener("load", () => {
       setShowProgress(false);
@@ -350,14 +357,17 @@ const Dashboard = () => {
               />
             ))}
 
-            {filesList.map(({ id, name }) => (
+            {filesList.map(({ id, name, fileSize, fileExtension }) => (
               <FileCard
                 key={`file-${id}`}
                 id={id}
                 fileName={name}
+                fileSize={fileSize}
+                fileExtension={fileExtension}
                 baseUrl={BASE_URL}
                 onRename={handleFileRenameStart}
                 onDelete={handleFileDelete}
+                onDetails={setSelectedFile}
               />
             ))}
           </section>
@@ -514,6 +524,71 @@ const Dashboard = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {selectedFile && (
+        <div
+          className="dashboard__modal-backdrop"
+          onClick={() => setSelectedFile(null)}
+        >
+          <div
+            className="dashboard__modal file-details-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="dashboard__modal-header">
+              <div>
+                <p className="dashboard__eyebrow">File information</p>
+                <h2>File details</h2>
+              </div>
+
+              <button
+                type="button"
+                className="dashboard__modal-close"
+                onClick={() => setSelectedFile(null)}
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="file-details-modal__content">
+              <div className="file-details-modal__row">
+                <span>Name</span>
+                <strong title={selectedFile.name}>{selectedFile.name}</strong>
+              </div>
+
+              <div className="file-details-modal__row">
+                <span>Size</span>
+                <strong>{formatFileSize(selectedFile.fileSize)}</strong>
+              </div>
+
+              <div className="file-details-modal__row">
+                <span>Type</span>
+                <strong>
+                  {selectedFile.fileExtension
+                    ? selectedFile.fileExtension.toUpperCase()
+                    : "Unknown"}
+                </strong>
+              </div>
+
+              <div className="file-details-modal__row">
+                <span>Path</span>
+                <strong className="file-details-modal__unavailable">
+                  Not available yet
+                </strong>
+              </div>
+            </div>
+
+            <div className="dashboard__modal-actions">
+              <button
+                type="button"
+                className="dashboard__modal-create"
+                onClick={() => setSelectedFile(null)}
+              >
+                Close
+              </button>
+            </div>
           </div>
         </div>
       )}
