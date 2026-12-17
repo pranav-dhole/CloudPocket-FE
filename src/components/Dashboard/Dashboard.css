@@ -210,17 +210,26 @@
   transition: width 0.15s ease;
 }
 
-.dashboard__success {
+.dashboard__success,
+.dashboard__error {
   padding: 10px 14px;
 
-  border: 1px solid #dce9df;
   border-radius: 10px;
-
-  background: #f3faf5;
-  color: #397248;
 
   font-size: 12px;
   font-weight: 600;
+}
+
+.dashboard__success {
+  color: #397248;
+  background: #f3faf5;
+  border: 1px solid #dce9df;
+}
+
+.dashboard__error {
+  color: #723939;
+  background: #faf3f3;
+  border: 1px solid #e9dcdc;
 }
 
 /* =========================
@@ -640,7 +649,8 @@
   }
 
   .dashboard__upload-progress,
-  .dashboard__success {
+  .dashboard__success,
+  .dashboard__error {
     width: 100%;
     box-sizing: border-box;
     margin-top: 20px;

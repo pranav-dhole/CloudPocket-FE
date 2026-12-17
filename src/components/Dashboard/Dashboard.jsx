@@ -16,6 +16,7 @@ const Dashboard = () => {
   const [progress, setProgress] = useState("0");
   const [showProgress, setShowProgress] = useState(false);
   const [showSuccessMsg, setShowSuccessMsg] = useState(false);
+  const [showErrorMsg, setShowErrorMsg] = useState({ success: false, msg: "" });
 
   const [createFolderName, setCreateFolderName] = useState("");
   const [folderName, setFolderName] = useState("");
@@ -93,8 +94,18 @@ const Dashboard = () => {
 
   async function handleFileUpload(e) {
     const file = e.target.files[0];
-
     if (!file) return;
+
+    if (Number(file.size) > import.meta.env.VITE_MAX_FILE_SIZE * 1024 * 1024) {
+      setShowErrorMsg({
+        success: true,
+        msg: "File size is greater than 100 MB",
+      });
+      setTimeout(() => {
+        setShowErrorMsg({ success: false, msg: "" });
+      }, 2000);
+      return;
+    }
 
     setShowProgress(true);
     setProgress("0");
@@ -358,9 +369,11 @@ const Dashboard = () => {
           )}
 
           {showSuccessMsg && (
-            <div className="dashboard__success">
-              ✓ File uploaded successfully
-            </div>
+            <div className="dashboard__success">File uploaded successfully</div>
+          )}
+
+          {showErrorMsg.success && (
+            <div className="dashboard__error">{showErrorMsg.msg}</div>
           )}
         </div>
 

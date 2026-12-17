@@ -133,7 +133,7 @@ export default function LoginForm() {
           <div className="google-auth">
             <GoogleLogin
               onSuccess={async (credentialResponse) => {
-                console.log(credentialResponse);
+                // console.log(credentialResponse);
                 const data = await loginWithGoogle(
                   credentialResponse.credential,
                 );
