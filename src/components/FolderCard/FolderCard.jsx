@@ -3,7 +3,15 @@ import editIcon from "../../assets/edit.png";
 import folderIcon from "../../assets/folder.png";
 import "./FolderCard.css";
 
-const FolderCard = ({ id, folderName, onOpen, onRename, onDelete }) => {
+const FolderCard = ({
+  id,
+  folderName,
+  folderSize,
+  onOpen,
+  onRename,
+  onDelete,
+  onDetails,
+}) => {
   return (
     <div className="folder-card">
       <button
@@ -12,7 +20,6 @@ const FolderCard = ({ id, folderName, onOpen, onRename, onDelete }) => {
         type="button"
       >
         <div className="folder-card__icon">
-          {/* Render imported PNG using <img> */}
           <img src={folderIcon} alt="folder icon" width={40} height={40} />
         </div>
 
@@ -29,7 +36,6 @@ const FolderCard = ({ id, folderName, onOpen, onRename, onDelete }) => {
           aria-label={`Rename ${folderName}`}
           title="Rename"
         >
-          {/* Fixed alt attribute to match the edit action */}
           <img src={editIcon} alt="edit icon" width={18} height={18} />
         </button>
 
@@ -40,6 +46,20 @@ const FolderCard = ({ id, folderName, onOpen, onRename, onDelete }) => {
           title="Delete"
         >
           <img src={deleteIcon} alt="delete icon" width={20} height={20} />
+        </button>
+      </div>
+      <div className="folder-card__links">
+        <button
+          type="button"
+          onClick={() =>
+            onDetails({
+              id,
+              name: folderName,
+              folderSize,
+            })
+          }
+        >
+          Details
         </button>
       </div>
     </div>

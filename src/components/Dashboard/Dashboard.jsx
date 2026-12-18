@@ -28,6 +28,7 @@ const Dashboard = () => {
   const [showCreateFolder, setShowCreateFolder] = useState(false);
 
   const [selectedFile, setSelectedFile] = useState(null);
+  const [selectedFolder, setSelectedFolder] = useState(null);
 
   const fileInputRef = useRef(null);
 
@@ -379,14 +380,16 @@ const Dashboard = () => {
 
         {hasItems ? (
           <section className="dashboard__grid">
-            {foldersList.map(({ id, name }) => (
+            {foldersList.map(({ id, name, folderSize }) => (
               <FolderCard
                 key={`folder-${id}`}
                 id={id}
                 folderName={name}
+                folderSize={folderSize}
                 onOpen={handleFolderOpen}
                 onRename={handleFolderRenameStart}
                 onDelete={handleFolderDelete}
+                onDetails={setSelectedFolder}
               />
             ))}
 
@@ -618,6 +621,71 @@ const Dashboard = () => {
                 type="button"
                 className="dashboard__modal-create"
                 onClick={() => setSelectedFile(null)}
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {selectedFolder && (
+        <div
+          className="dashboard__modal-backdrop"
+          onClick={() => setSelectedFolder(null)}
+        >
+          <div
+            className="dashboard__modal file-details-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="dashboard__modal-header">
+              <div>
+                <p className="dashboard__eyebrow">Folder information</p>
+                <h2>Folder details</h2>
+              </div>
+
+              <button
+                type="button"
+                className="dashboard__modal-close"
+                onClick={() => setSelectedFolder(null)}
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="file-details-modal__content">
+              <div className="file-details-modal__row">
+                <span>Name</span>
+                <strong title={selectedFolder.name}>
+                  {selectedFolder.name}
+                </strong>
+              </div>
+
+              <div className="file-details-modal__row">
+                <span>Folder ID</span>
+                <strong>{selectedFolder.id}</strong>
+              </div>
+
+              <div className="file-details-modal__row">
+                <span>Size</span>
+                <strong>
+                  {formatFileSize(selectedFolder.folderSize || 0)}
+                </strong>
+              </div>
+
+              <div className="file-details-modal__row">
+                <span>Path</span>
+                <strong className="file-details-modal__unavailable">
+                  Not available yet
+                </strong>
+              </div>
+            </div>
+
+            <div className="dashboard__modal-actions">
+              <button
+                type="button"
+                className="dashboard__modal-create"
+                onClick={() => setSelectedFolder(null)}
               >
                 Close
               </button>
