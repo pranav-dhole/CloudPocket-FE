@@ -30,6 +30,8 @@ const Dashboard = () => {
   const [selectedFile, setSelectedFile] = useState(null);
   const [selectedFolder, setSelectedFolder] = useState(null);
 
+  const [breadcrumbs, setBreadcrumbs] = useState([]);
+
   const fileInputRef = useRef(null);
 
   const location = useLocation();
@@ -64,6 +66,12 @@ const Dashboard = () => {
     return `${(bytes / GB).toFixed(2)} GB`;
   }
 
+  function formatBreadcrumbPath(crumbs = [], extraName = "") {
+    const names = crumbs.map((c) => c.name).filter(Boolean);
+    if (extraName) names.push(extraName);
+    return names.length ? names.join(" / ") : "My Files";
+  }
+
   async function fetchData() {
     try {
       const res = await fetch(`${BASE_URL}/folder/${folderId || ""}`, {
@@ -83,6 +91,7 @@ const Dashboard = () => {
       const data = await res.json();
       setFolderName(data.name);
       setFilesList(data.files || []);
+      setBreadcrumbs(data.breadcrumbs || []);
       setFoldersList(data.folders || []);
 
       setNewFileName("");
@@ -344,6 +353,42 @@ const Dashboard = () => {
       </header>
 
       <main className="dashboard__content">
+        <nav className="dashboard__breadcrumbs" aria-label="Breadcrumb">
+          <button
+            type="button"
+            className="dashboard__breadcrumb-btn"
+            onClick={() => navigate("/")}
+          >
+            My Files
+          </button>
+
+          {breadcrumbs.map((crumb, index) => {
+            const isLast = index === breadcrumbs.length - 1;
+
+            return (
+              <span key={crumb.id} className="dashboard__breadcrumb-item">
+                <span className="dashboard__breadcrumb-sep">/</span>
+                {isLast ? (
+                  <span
+                    className="dashboard__breadcrumb-current"
+                    aria-current="page"
+                  >
+                    {crumb.name}
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    className="dashboard__breadcrumb-btn"
+                    onClick={() => handleFolderOpen(crumb.id)}
+                  >
+                    {crumb.name}
+                  </button>
+                )}
+              </span>
+            );
+          })}
+        </nav>
+
         <div className="dashboard__heading">
           <div>
             <p className="dashboard__eyebrow">Storage</p>
@@ -380,7 +425,7 @@ const Dashboard = () => {
 
         {hasItems ? (
           <section className="dashboard__grid">
-            {foldersList.map(({ id, name, folderSize }) => (
+            {foldersList.map(({ id, name, folderSize, path }) => (
               <FolderCard
                 key={`folder-${id}`}
                 id={id}
@@ -389,7 +434,13 @@ const Dashboard = () => {
                 onOpen={handleFolderOpen}
                 onRename={handleFolderRenameStart}
                 onDelete={handleFolderDelete}
-                onDetails={setSelectedFolder}
+                onDetails={(details) => {
+                  setSelectedFolder({
+                    ...details,
+                    path,
+                    pathLabel: formatBreadcrumbPath(breadcrumbs, name),
+                  });
+                }}
               />
             ))}
 
@@ -403,7 +454,12 @@ const Dashboard = () => {
                 baseUrl={BASE_URL}
                 onRename={handleFileRenameStart}
                 onDelete={handleFileDelete}
-                onDetails={setSelectedFile}
+                onDetails={(details) => {
+                  setSelectedFile({
+                    ...details,
+                    pathLabel: formatBreadcrumbPath(breadcrumbs, name),
+                  });
+                }}
               />
             ))}
           </section>
@@ -610,8 +666,12 @@ const Dashboard = () => {
 
               <div className="file-details-modal__row">
                 <span>Path</span>
-                <strong className="file-details-modal__unavailable">
-                  Not available yet
+                <strong
+                  title={selectedFile.pathLabel}
+                  className="file-details-modal__unavailable"
+                >
+                  {selectedFile.pathLabel ||
+                    formatBreadcrumbPath(breadcrumbs, selectedFile.name)}
                 </strong>
               </div>
             </div>
@@ -675,8 +735,12 @@ const Dashboard = () => {
 
               <div className="file-details-modal__row">
                 <span>Path</span>
-                <strong className="file-details-modal__unavailable">
-                  Not available yet
+                <strong
+                  title={selectedFolder.pathLabel}
+                  className="file-details-modal__unavailable"
+                >
+                  {selectedFolder.pathLabel ||
+                    formatBreadcrumbPath(breadcrumbs, selectedFolder.name)}
                 </strong>
               </div>
             </div>
