@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 
 import "./ProfileMenu.css";
+import ProfileStorageBar from "../ProfileStorageBar/ProfileStorageBar";
 
 const BASE_URL = import.meta.env.VITE_BASE_URL;
 
@@ -12,10 +13,18 @@ const ProfileMenu = () => {
 
   const menuRef = useRef(null);
   const navigate = useNavigate();
+  const didInitialFetch = useRef(false);
 
   useEffect(() => {
+    if (!didInitialFetch.current) {
+      didInitialFetch.current = true;
+      fetchUser();
+      return;
+    }
+
+    if (!isOpen) return;
     fetchUser();
-  }, []);
+  }, [isOpen]);
 
   async function fetchUser() {
     try {
@@ -134,8 +143,11 @@ const ProfileMenu = () => {
                 </div>
               </div>
 
+              <ProfileStorageBar
+                usedBytes={user.sizeUsed}
+                totalBytes={import.meta.env.VITE_STORAGE_MAX_SIZE * 1024 ** 3}
+              />
               <div className="profile-menu__divider" />
-
               <button
                 type="button"
                 className="profile-menu__action profile-menu__action--logout"
@@ -144,7 +156,6 @@ const ProfileMenu = () => {
                 <span>↪</span>
                 Log out
               </button>
-
               <button
                 type="button"
                 className="profile-menu__action profile-menu__action--logout"

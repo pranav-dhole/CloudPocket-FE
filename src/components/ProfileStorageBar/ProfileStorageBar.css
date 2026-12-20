@@ -1,0 +1,64 @@
+/* Storage usage */
+
+.profile-menu__storage {
+  padding: 10px 12px;
+}
+
+.profile-menu__storage-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+
+.profile-menu__storage-label {
+  color: #333330;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.profile-menu__storage-value {
+  color: #92928d;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.profile-menu__storage-track {
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #eeeeeb;
+}
+
+.profile-menu__storage-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition:
+    width 0.25s ease,
+    background-color 0.2s ease;
+}
+
+.profile-menu__storage-fill--normal {
+  background: #171717;
+}
+
+.profile-menu__storage-fill--danger {
+  background: #dc2626;
+}
+
+.profile-menu__storage-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+  color: #92928d;
+  font-size: 10.5px;
+}
+
+.profile-menu__storage-warning {
+  color: #a33d3d;
+  font-weight: 600;
+}
