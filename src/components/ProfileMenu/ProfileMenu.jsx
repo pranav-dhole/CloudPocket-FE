@@ -3,50 +3,22 @@ import { useNavigate } from "react-router";
 
 import "./ProfileMenu.css";
 import ProfileStorageBar from "../ProfileStorageBar/ProfileStorageBar";
+import { useUser } from "../../context/UserContext";
 
 const BASE_URL = import.meta.env.VITE_BASE_URL;
 
 const ProfileMenu = () => {
   const [isOpen, setIsOpen] = useState(false);
-  const [user, setUser] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const { user, setUser, isLoading, refreshUser } = useUser();
 
   const menuRef = useRef(null);
   const navigate = useNavigate();
-  const didInitialFetch = useRef(false);
 
   useEffect(() => {
-    if (!didInitialFetch.current) {
-      didInitialFetch.current = true;
-      fetchUser();
-      return;
+    if (isOpen) {
+      refreshUser();
     }
-
-    if (!isOpen) return;
-    fetchUser();
-  }, [isOpen]);
-
-  async function fetchUser() {
-    try {
-      const res = await fetch(`${BASE_URL}/user`, {
-        credentials: "include",
-      });
-
-      if (!res.ok) {
-        setUser(null);
-        return;
-      }
-
-      const data = await res.json();
-
-      setUser(data);
-    } catch (err) {
-      console.error("Failed to fetch user:", err);
-      setUser(null);
-    } finally {
-      setIsLoading(false);
-    }
-  }
+  }, [isOpen, refreshUser]);
 
   useEffect(() => {
     function handleClickOutside(e) {
@@ -56,10 +28,7 @@ const ProfileMenu = () => {
     }
 
     document.addEventListener("mousedown", handleClickOutside);
-
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
   function handleLogin() {
@@ -73,11 +42,7 @@ const ProfileMenu = () => {
         method: "POST",
         credentials: "include",
       });
-
-      if (!res.ok) {
-        console.error("Logout failed");
-        return;
-      }
+      if (!res.ok) return console.error("Logout failed");
 
       setUser(null);
       setIsOpen(false);
@@ -93,11 +58,7 @@ const ProfileMenu = () => {
         method: "POST",
         credentials: "include",
       });
-
-      if (!res.ok) {
-        console.error("Logouts failed");
-        return;
-      }
+      if (!res.ok) return console.error("Logouts failed");
 
       setUser(null);
       setIsOpen(false);
@@ -107,19 +68,14 @@ const ProfileMenu = () => {
     }
   }
 
-  const getInitial = () => {
-    if (!user?.name) return "?";
-
-    return user.name.charAt(0).toUpperCase();
-  };
+  const getInitial = () =>
+    !user?.name ? "?" : user.name.charAt(0).toUpperCase();
 
   return (
     <div className="profile-menu" ref={menuRef}>
       <button
         type="button"
-        className={`profile-menu__trigger ${
-          isOpen ? "profile-menu__trigger--active" : ""
-        }`}
+        className={`profile-menu__trigger ${isOpen ? "profile-menu__trigger--active" : ""}`}
         onClick={() => setIsOpen((prev) => !prev)}
         aria-label="Open profile menu"
         aria-expanded={isOpen}
@@ -135,10 +91,8 @@ const ProfileMenu = () => {
             <>
               <div className="profile-menu__user">
                 <div className="profile-menu__large-avatar">{getInitial()}</div>
-
                 <div className="profile-menu__user-info">
                   <p className="profile-menu__name">{user.name}</p>
-
                   <p className="profile-menu__email">{user.email}</p>
                 </div>
               </div>
@@ -169,16 +123,12 @@ const ProfileMenu = () => {
             <>
               <div className="profile-menu__guest">
                 <div className="profile-menu__large-avatar">?</div>
-
                 <div>
                   <p className="profile-menu__name">Not logged in</p>
-
                   <p className="profile-menu__email">Log in to your account</p>
                 </div>
               </div>
-
               <div className="profile-menu__divider" />
-
               <button
                 type="button"
                 className="profile-menu__action"
