@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
+import { useUser } from "../../context/UserContext";
 
 import FolderCard from "../FolderCard/FolderCard";
 import FileCard from "../FileCard/FileCard";
@@ -34,13 +35,41 @@ const Dashboard = () => {
 
   const fileInputRef = useRef(null);
 
+  const errorTimeoutRef = useRef(null);
+  const successTimeoutRef = useRef(null);
+  const reservedBytesRef = useRef(0);
+
   const location = useLocation();
   const navigate = useNavigate();
   const { folderId } = useParams();
+  const { refreshUser } = useUser();
 
   useEffect(() => {
     fetchData();
   }, [folderId]);
+
+  useEffect(() => {
+    return () => {
+      clearTimeout(errorTimeoutRef.current);
+      clearTimeout(successTimeoutRef.current);
+    };
+  }, []);
+
+  function triggerErrorMsg(msg) {
+    clearTimeout(errorTimeoutRef.current);
+    setShowErrorMsg({ success: true, msg });
+    errorTimeoutRef.current = setTimeout(() => {
+      setShowErrorMsg({ success: false, msg: "" });
+    }, 2000);
+  }
+
+  function triggerSuccessMsg() {
+    clearTimeout(successTimeoutRef.current);
+    setShowSuccessMsg(true);
+    successTimeoutRef.current = setTimeout(() => {
+      setShowSuccessMsg(false);
+    }, 2000);
+  }
 
   function formatFileSize(bytes) {
     if (!Number.isFinite(bytes) || bytes < 0) {
@@ -103,57 +132,111 @@ const Dashboard = () => {
   }
 
   async function handleFileUpload(e) {
-    const file = e.target.files[0];
+    const file = e.target.files?.[0];
     if (!file) return;
+    e.target.value = "";
 
-    if (Number(file.size) > import.meta.env.VITE_MAX_FILE_SIZE * 1024 * 1024) {
-      setShowErrorMsg({
-        success: true,
-        msg: "File size is greater than 100 MB",
-      });
-      setTimeout(() => {
-        setShowErrorMsg({ success: false, msg: "" });
-      }, 2000);
+    const maxFileMb = Number(import.meta.env.VITE_MAX_FILE_SIZE);
+    const maxBytes =
+      Number.isFinite(maxFileMb) && maxFileMb > 0
+        ? maxFileMb * 1024 * 1024
+        : Infinity;
+
+    if (file.size > maxBytes) {
+      triggerErrorMsg(`File size is exceeding ${maxFileMb} MB`);
       return;
     }
+
+    const maxStorageGb = Number(import.meta.env.VITE_STORAGE_MAX_SIZE);
+    const maxStorageBytes =
+      Number.isFinite(maxStorageGb) && maxStorageGb > 0
+        ? maxStorageGb * 1024 ** 3
+        : Infinity;
+
+    const latestUser = await refreshUser?.();
+    if (!latestUser && Number.isFinite(maxStorageBytes)) {
+      triggerErrorMsg("Could not verify latest storage quota. Try again.");
+      return;
+    }
+
+    const usedBytes = Number(latestUser?.sizeUsed ?? 0);
+    const effectiveUsed = usedBytes + reservedBytesRef.current;
+
+    if (effectiveUsed + file.size > maxStorageBytes) {
+      triggerErrorMsg("Not enough storage space left for this file.");
+      return;
+    }
+
+    reservedBytesRef.current += file.size;
+    let released = false;
+    const releaseReservation = () => {
+      if (released) return;
+      released = true;
+      reservedBytesRef.current = Math.max(
+        0,
+        reservedBytesRef.current - file.size,
+      );
+    };
+
+    let abortedForSize = false;
 
     setShowProgress(true);
     setProgress("0");
 
     const xhr = new XMLHttpRequest();
-
     xhr.open("POST", `${BASE_URL}/files/${folderId || ""}`, true);
     xhr.withCredentials = true;
-
     xhr.setRequestHeader("filename", file.name);
     xhr.setRequestHeader("filesize", file.size);
 
-    xhr.addEventListener("load", () => {
+    xhr.addEventListener("load", async () => {
       setShowProgress(false);
-      setShowSuccessMsg(true);
+      releaseReservation();
 
-      setTimeout(() => {
-        setShowSuccessMsg(false);
-      }, 2000);
+      if (xhr.status === 413 || xhr.status === 409) {
+        triggerErrorMsg("Storage quota exceeded.");
+        await refreshUser?.();
+        return;
+      }
 
-      fetchData();
+      if (xhr.status < 200 || xhr.status >= 300) {
+        triggerErrorMsg("File upload failed.");
+        return;
+      }
+
+      triggerSuccessMsg();
+
+      await Promise.all([fetchData(), refreshUser?.()]);
     });
 
-    xhr.addEventListener("error", () => {
+    const onTerminalFailure = (msg) => {
       setShowProgress(false);
-      console.error("File upload failed");
+      releaseReservation();
+      triggerErrorMsg(msg);
+    };
+
+    xhr.addEventListener("error", () =>
+      onTerminalFailure("File upload failed."),
+    );
+    xhr.addEventListener("abort", () => {
+      if (abortedForSize) {
+        onTerminalFailure(`File size is exceeding ${maxFileMb} MB`);
+        return;
+      }
+      onTerminalFailure("Upload aborted.");
     });
 
-    xhr.upload.addEventListener("progress", (e) => {
-      if (!e.lengthComputable) return;
-
-      const totalProgress = (e.loaded / e.total) * 100;
-      setProgress(totalProgress.toFixed(1));
+    xhr.upload.addEventListener("progress", (evt) => {
+      if (Number.isFinite(maxBytes) && evt.loaded > maxBytes) {
+        abortedForSize = true;
+        xhr.abort();
+        return;
+      }
+      if (!evt.lengthComputable) return;
+      setProgress(((evt.loaded / evt.total) * 100).toFixed(1));
     });
 
     xhr.send(file);
-
-    e.target.value = "";
   }
 
   function handleUploadClick() {
