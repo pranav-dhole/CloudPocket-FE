@@ -136,6 +136,21 @@ const Dashboard = () => {
     if (!file) return;
     e.target.value = "";
 
+    const res = await fetch(`${BASE_URL}/files/uploads/initiate`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        name: file.name,
+        size: file.size,
+        contentType: file.type,
+        parentFolderId: folderId,
+      }),
+      credentials: "include",
+    });
+    const data = await res.json();
+
     const maxFileMb = Number(import.meta.env.VITE_MAX_FILE_SIZE);
     const maxBytes =
       Number.isFinite(maxFileMb) && maxFileMb > 0
@@ -184,10 +199,7 @@ const Dashboard = () => {
     setProgress("0");
 
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", `${BASE_URL}/files/${folderId || ""}`, true);
-    xhr.withCredentials = true;
-    xhr.setRequestHeader("filename", file.name);
-    xhr.setRequestHeader("filesize", file.size);
+    xhr.open("PUT", data.uploadSignedUrl);
 
     xhr.addEventListener("load", async () => {
       setShowProgress(false);
