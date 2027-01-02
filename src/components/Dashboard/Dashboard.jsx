@@ -42,7 +42,7 @@ const Dashboard = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { folderId } = useParams();
-  const { refreshUser } = useUser();
+  const { user, refreshUser } = useUser();
 
   useEffect(() => {
     fetchData();
@@ -136,21 +136,6 @@ const Dashboard = () => {
     if (!file) return;
     e.target.value = "";
 
-    const res = await fetch(`${BASE_URL}/files/uploads/initiate`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        name: file.name,
-        size: file.size,
-        contentType: file.type,
-        parentFolderId: folderId,
-      }),
-      credentials: "include",
-    });
-    const data = await res.json();
-
     const maxFileMb = Number(import.meta.env.VITE_MAX_FILE_SIZE);
     const maxBytes =
       Number.isFinite(maxFileMb) && maxFileMb > 0
@@ -168,19 +153,28 @@ const Dashboard = () => {
         ? maxStorageGb * 1024 ** 3
         : Infinity;
 
-    const latestUser = await refreshUser?.();
-    if (!latestUser && Number.isFinite(maxStorageBytes)) {
-      triggerErrorMsg("Could not verify latest storage quota. Try again.");
-      return;
-    }
-
-    const usedBytes = Number(latestUser?.sizeUsed ?? 0);
+    const usedBytes = Number(user?.sizeUsed ?? 0);
     const effectiveUsed = usedBytes + reservedBytesRef.current;
 
     if (effectiveUsed + file.size > maxStorageBytes) {
       triggerErrorMsg("Not enough storage space left for this file.");
       return;
     }
+
+    const res = await fetch(`${BASE_URL}/files/uploads/initiate`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        name: file.name,
+        size: file.size,
+        contentType: file.type,
+        parentFolderId: folderId,
+      }),
+      credentials: "include",
+    });
+    const data = await res.json();
 
     reservedBytesRef.current += file.size;
     let released = false;
@@ -202,6 +196,17 @@ const Dashboard = () => {
     xhr.open("PUT", data.uploadSignedUrl);
 
     xhr.addEventListener("load", async () => {
+      await fetch(`${BASE_URL}/files/uploads/complete`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          fileId: data.fileId,
+        }),
+        credentials: "include",
+      });
+
       setShowProgress(false);
       releaseReservation();
 
